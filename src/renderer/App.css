@@ -1,0 +1,232 @@
+/* Base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #333;
+  line-height: 1.4;
+}
+
+/* Menu bar window styles */
+.app.popup {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: visible;
+}
+
+.popup-content {
+  margin: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--menu-bg);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Theme variables */
+:root {
+  --menu-bg: rgba(246, 246, 246, 0.8);
+  --menu-border: rgba(0, 0, 0, 0.1);
+  --menu-text: #333;
+  --menu-text-secondary: #666;
+  --menu-hover: rgba(0, 0, 0, 0.03);
+  --menu-active: rgba(0, 0, 0, 0.05);
+}
+
+.dark {
+  --menu-bg: rgba(28, 28, 28, 0.8);
+  --menu-border: rgba(255, 255, 255, 0.1);
+  --menu-text: #fff;
+  --menu-text-secondary: #999;
+  --menu-hover: rgba(255, 255, 255, 0.05);
+  --menu-active: rgba(255, 255, 255, 0.1);
+}
+
+.popup-header {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--menu-border);
+  -webkit-app-region: drag;
+}
+
+.popup-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--menu-text);
+}
+
+.popup-controls {
+  -webkit-app-region: no-drag;
+}
+
+.control-btn {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  color: var(--menu-text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s;
+}
+
+.control-btn:hover {
+  background: var(--menu-hover);
+  color: var(--menu-text);
+}
+
+.rephrase-card {
+  padding: 12px;
+}
+
+.variants-list {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.variant-item {
+  background: var(--menu-hover);
+  border: 1px solid var(--menu-border);
+  border-radius: 6px;
+  padding: 10px;
+  transition: all 0.1s;
+}
+
+.variant-item:hover {
+  background: var(--menu-active);
+  transform: translateY(-1px);
+}
+
+.variant-content {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  color: var(--menu-text);
+  white-space: pre-wrap;
+}
+
+.variant-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.btn {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.1s;
+  border: none;
+  background: none;
+  color: #007AFF;
+}
+
+.btn:hover {
+  background: rgba(0, 122, 255, 0.1);
+}
+
+.dark .btn {
+  color: #0A84FF;
+}
+
+.btn-primary {
+  background: #007AFF;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0062CC;
+}
+
+.dark .btn-primary {
+  background: #0A84FF;
+}
+
+.dark .btn-primary:hover {
+  background: #0071E3;
+}
+
+.btn-secondary {
+  color: var(--menu-text-secondary);
+}
+
+.btn-secondary:hover {
+  background: var(--menu-hover);
+}
+
+.error-text {
+  color: #FF3B30;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.loading-indicator {
+  font-size: 12px;
+  color: var(--menu-text-secondary);
+  margin: 20px 0;
+  text-align: center;
+}
+
+.footer {
+  padding: 8px 12px;
+  border-top: 1px solid var(--menu-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shortcut-hint {
+  font-size: 11px;
+  color: var(--menu-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kbd {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--menu-hover);
+  font-family: -apple-system, sans-serif;
+  font-size: 11px;
+}
+
+/* Native scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--menu-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--menu-text-secondary);
+} 
