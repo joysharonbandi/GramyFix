@@ -44,11 +44,55 @@ let clipboardHistory: string[] = []
 
 // Here, you can also use other preload
 const preload = join(__dirname, '../preload/index.js')
-const url = process.env.VITE_DEV_SERVER_URL || 'http://localhost:3000'
+const url = process.env.VITE_DEV_SERVER_URL
 const indexHtml = join(process.env.DIST, 'index.html')
 
 // Check if we're in development mode
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+
+// Debug logging for production
+if (!isDev) {
+  console.log('Production build detected')
+  console.log('Preload path:', preload)
+  console.log('Index HTML path:', indexHtml)
+  console.log('Current directory:', __dirname)
+  console.log('DIST env:', process.env.DIST)
+}
+
+// Function to load the appropriate URL/file
+function loadAppContent(window: BrowserWindow, hash: string = '') {
+  try {
+    if (isDev && url) {
+      // Development: load from Vite dev server
+      console.log('Loading development URL:', `${url}${hash ? `#${hash}` : ''}`)
+      window.loadURL(`${url}${hash ? `#${hash}` : ''}`)
+    } else {
+      // Production: load from built files
+      console.log('Loading production file:', indexHtml, 'with hash:', hash)
+      window.loadFile(indexHtml, { hash })
+    }
+
+    // Add error handling for failed loads
+    window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+      console.error('Failed to load content:', {
+        errorCode,
+        errorDescription,
+        validatedURL,
+        isDev,
+        url,
+        indexHtml
+      })
+    })
+
+    // Add success logging
+    window.webContents.on('did-finish-load', () => {
+      console.log('Content loaded successfully for window:', window.id)
+    })
+
+  } catch (error) {
+    console.error('Error in loadAppContent:', error)
+  }
+}
 
 // Function to send clipboard events to all windows
 function sendClipboardToAllWindows(content: string) {
@@ -87,8 +131,8 @@ function positionWindowAtTray(win: BrowserWindow) {
 function createMenuBarWindow() {
   if (menuBarWindow && !menuBarWindow.isDestroyed()) return menuBarWindow
   menuBarWindow = new BrowserWindow({
-    width: 200,
-    height: 200,
+    width: 400,
+    height: 400,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -116,11 +160,7 @@ function createMenuBarWindow() {
     })
   }
 
-  if (url) {
-    menuBarWindow.loadURL(`${url}#popup`)
-  } else {
-    menuBarWindow.loadFile(indexHtml, { hash: 'popup' })
-  }
+  loadAppContent(menuBarWindow, 'popup')
 
   menuBarWindow.on('blur', () => {
     // Auto-hide when lost focus to behave like a menu bar popover
@@ -205,8 +245,8 @@ function createTray() {
 // Create popup window (frameless, always-on-top)
 function createPopupWindow(x?: number, y?: number) {
   const popup = new BrowserWindow({
-    width: 400,
-    height: 300,
+    width: 500,
+    height: 500,
     frame: false,
     alwaysOnTop: true,
     resizable: false,
@@ -219,11 +259,7 @@ function createPopupWindow(x?: number, y?: number) {
     skipTaskbar: true,
   })
 
-  if (url) {
-    popup.loadURL(`${url}#popup`)
-  } else {
-    popup.loadFile(indexHtml, { hash: 'popup' })
-  }
+  loadAppContent(popup, 'popup')
 
   popup.once('ready-to-show', () => {
     if (typeof x === 'number' && typeof y === 'number') {
@@ -358,15 +394,7 @@ async function createWindow() {
   })
 
   // Load the appropriate URL based on development or production mode
-  if (isDev && url) {
-    console.log('Loading development URL:', url)
-    win.loadURL(url)
-    // Open devTool if the app is not packaged
-    win.webContents.openDevTools()
-  } else {
-    console.log('Loading production file:', indexHtml)
-    win.loadFile(indexHtml)
-  }
+  loadAppContent(win)
 
   // Test actively push message to the Electron-Renderer
   win.webContents.on('did-finish-load', () => {
@@ -505,11 +533,7 @@ ipcMain.handle('open-win', (_, arg) => {
     },
   })
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    childWindow.loadURL(`${url}#${arg}`)
-  } else {
-    childWindow.loadFile(indexHtml, { hash: arg })
-  }
+  loadAppContent(childWindow, arg)
 })
 
 // IPC handlers for store operations
@@ -669,57 +693,74 @@ ipcMain.handle('get-clipboard-history', () => {
   return clipboardHistory
 })
 
-// New: IPC handler for AI rephrasing via Gemini
-ipcMain.handle('ai-rephrase', async (_evt, { text, variants = 3 }: { text: string; variants?: number }) => {
+// API key management handlers
+ipcMain.handle('get-api-key', async () => {
+  return await store.get('gemini_api_key') || null
+})
+
+ipcMain.handle('set-api-key', async (_, apiKey: string) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not set')
-    }
-
-    const { GoogleGenerativeAI } = await import('@google/generative-ai')
-    const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' })
-
-    // Prompt engineering to return distinct rewrites
-    const prompt = `Rewrite the following text into ${variants} distinct, high-quality paraphrased versions. 
-Return ONLY a JSON array of strings (no markdown, no labels). Keep meaning, vary tone and structure. 
-Text: """${text}"""`
-
-    const result = await model.generateContent(prompt)
-    const response = result.response
-    let raw = await response.text()
-
-    // Attempt to extract JSON array from potential code fences
-    raw = raw.trim()
-    if (raw.startsWith('```')) {
-      raw = raw.replace(/^```[a-zA-Z]*\n?/,'').replace(/```$/,'').trim()
-    }
-
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
-      // Fallback: split by newlines if not valid JSON
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean)
-      return lines.slice(0, variants)
-    }
-
-    if (Array.isArray(parsed)) {
-      return (parsed as string[]).slice(0, variants)
-    }
-
-    // If single string, return as single-element array
-    if (typeof parsed === 'string') {
-      return [parsed]
-    }
-
-    return []
-  } catch (err: any) {
-    console.error('ai-rephrase error:', err?.message || err)
-    throw err
+    await store.set('gemini_api_key', apiKey)
+    return true
+  } catch (error) {
+    console.error('Error setting API key:', error)
+    return false
   }
-}) 
+})
+
+ipcMain.handle('has-api-key', async () => {
+  const apiKey = await store.get('gemini_api_key')
+  return !!apiKey
+})
+
+// New: IPC handler for AI rephrasing via Gemini
+ipcMain.handle('ai-rephrase', async (_event, { text, variants = 3 }: { text: string; variants?: number }) => {
+  try {
+    // Get API key from store
+    const apiKey = await store.get('gemini_api_key');
+    if (!apiKey) {
+      throw new Error('No API key found. Please set your Gemini API key in settings.');
+    }
+
+    // Dynamically import to avoid CJS/ESM issues
+    const { GoogleGenerativeAI } = await import('@google/generative-ai');
+    
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
+    const prompt = `You are a text rephrasing assistant. Rephrase the following text in ${variants} different ways. Each rephrasing should maintain the same meaning but use different words and sentence structures. Return ONLY a JSON array of strings, no other text.
+
+Text to rephrase: "${text}"
+
+Return format: ["rephrased version 1", "rephrased version 2", "rephrased version 3"]`;
+
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const textResponse = response.text();
+
+    // Try to parse as JSON first
+    try {
+      const jsonMatch = textResponse.match(/\[.*\]/s);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) {
+          return parsed;
+        }
+      }
+    } catch (parseError) {
+      console.log('JSON parsing failed, trying newline split:', parseError);
+    }
+
+    // Fallback: split by newlines and clean up
+    const lines = textResponse.split('\n').filter(line => line.trim());
+    const cleanedLines = lines.map(line => line.replace(/^[-*•]\s*/, '').trim()).filter(line => line.length > 0);
+    
+    return cleanedLines.slice(0, variants);
+  } catch (error: any) {
+    console.error('AI rephrase error:', error);
+    throw error;
+  }
+}); 
 
 // New: IPC handler to simulate paste into frontmost app (macOS only)
 ipcMain.handle('simulate-paste', async () => {

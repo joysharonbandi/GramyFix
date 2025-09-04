@@ -41,6 +41,10 @@ declare global {
       aiRephrase: (text: string, variants?: number) => Promise<string[]>;
       onRephraseInput: (callback: (data: { content: string }) => void) => void;
       simulatePaste: () => Promise<boolean>;
+      // API key management
+      getApiKey: () => Promise<string | null>;
+      setApiKey: (apiKey: string) => Promise<boolean>;
+      hasApiKey: () => Promise<boolean>;
     };
   }
 }
@@ -64,6 +68,10 @@ function App() {
   const [rephraseVariants, setRephraseVariants] = useState<string[]>([]);
   const [rephraseLoading, setRephraseLoading] = useState<boolean>(false);
   const [rephraseError, setRephraseError] = useState<string>("");
+  const [apiKey, setApiKeyState] = useState<string>("");
+  const [hasApiKey, setHasApiKeyState] = useState<boolean>(false);
+  const [showApiKeyInput, setShowApiKeyInput] = useState<boolean>(false);
+  const [isLoadingApiKey, setIsLoadingApiKey] = useState<boolean>(true);
 
   useEffect(() => {
     // Check if this is a popup window
@@ -111,6 +119,31 @@ function App() {
       }
     };
     loadTheme();
+
+    // Check API key status
+    const checkApiKey = async () => {
+      try {
+        console.log("Checking API key status...");
+        const hasKey = await window.electronAPI?.hasApiKey();
+        console.log("API key check result:", hasKey);
+        setHasApiKeyState(hasKey || false);
+        if (hasKey) {
+          const key = await window.electronAPI?.getApiKey();
+          console.log(
+            "Retrieved API key:",
+            key ? "***" + key.slice(-4) : "null"
+          );
+          setApiKeyState(key || "");
+        }
+        console.log("API key state set to:", hasKey);
+      } catch (error) {
+        console.error("Error checking API key:", error);
+        setHasApiKeyState(false);
+      } finally {
+        setIsLoadingApiKey(false);
+      }
+    };
+    checkApiKey();
 
     // Get window info
     const loadWindowInfo = async () => {
@@ -230,6 +263,28 @@ function App() {
     await window.electronAPI?.textMonitorWriteClipboard(content);
   };
 
+  const handleApiKeySubmit = async () => {
+    if (!apiKey.trim()) return;
+
+    try {
+      const success = await window.electronAPI?.setApiKey(apiKey.trim());
+      if (success) {
+        setHasApiKeyState(true);
+        setShowApiKeyInput(false);
+        setRephraseError("");
+      } else {
+        setRephraseError("Failed to save API key. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error saving API key:", error);
+      setRephraseError("Failed to save API key. Please try again.");
+    }
+  };
+
+  const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setApiKeyState(e.target.value);
+  };
+
   const runRephrase = async () => {
     if (!rephraseInput.trim()) return;
     setRephraseLoading(true);
@@ -341,6 +396,16 @@ function App() {
 
   console.log(clipboardHistory, "clipboardHistory");
 
+  // Debug logging for popup state
+  console.log("Popup render state:", {
+    isPopup,
+    hasApiKey,
+    apiKey: apiKey ? "***" + apiKey.slice(-4) : "null",
+    rephraseLoading,
+    rephraseVariants: rephraseVariants.length,
+    rephraseError,
+  });
+
   if (isPopup) {
     return (
       <div className={`app ${theme} popup`}>
@@ -354,49 +419,149 @@ function App() {
         </div>
 
         <div className="popup-content">
-          <div className="rephrase-card">
-            {rephraseLoading ? (
-              <div className="loading-indicator">Generating variants...</div>
-            ) : rephraseError ? (
-              <div className="error-text">{rephraseError}</div>
-            ) : rephraseVariants.length > 0 ? (
-              <div className="variants-list">
-                {rephraseVariants.map((v, idx) => (
-                  <div key={idx} className="variant-item">
-                    <div className="variant-content">{v}</div>
-                    <div className="variant-actions">
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => applyVariant(v)}
-                      >
-                        Use this
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
+          {isLoadingApiKey ? (
+            <div className="loading-indicator">
+              <div>Loading...</div>
               <div
-                style={{
-                  textAlign: "center",
-                  color: "#666",
-                  fontSize: 13,
-                  padding: "20px 0",
-                }}
+                style={{ fontSize: "12px", marginTop: "8px", color: "#666" }}
               >
-                Select text and press <kbd className="kbd">⌘G</kbd> to rephrase
+                Checking API key status...
               </div>
-            )}
-          </div>
+            </div>
+          ) : !hasApiKey ? (
+            <div className="api-key-setup">
+              <h3>Setup Required</h3>
+              <p>Please enter your Gemini API key to continue:</p>
+              <div className="api-key-input">
+                <input
+                  type="password"
+                  placeholder="Enter Gemini API key"
+                  value={apiKey}
+                  onChange={handleApiKeyChange}
+                  className="api-key-field"
+                />
+                <button
+                  onClick={handleApiKeySubmit}
+                  className="btn btn-primary"
+                >
+                  Save & Continue
+                </button>
+              </div>
+              {rephraseError && (
+                <div className="error-text">{rephraseError}</div>
+              )}
+              <div className="api-key-help">
+                <p>
+                  Get your API key from{" "}
+                  <a
+                    href="https://makersuite.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Google AI Studio
+                  </a>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="rephrase-card">
+              {rephraseLoading ? (
+                <div className="loading-indicator">Generating variants...</div>
+              ) : rephraseError ? (
+                <div className="error-text">{rephraseError}</div>
+              ) : rephraseVariants.length > 0 ? (
+                <div className="variants-list">
+                  {rephraseVariants.map((v, idx) => (
+                    <div key={idx} className="variant-item">
+                      <div className="variant-content">{v}</div>
+                      <div className="variant-actions">
+                        <button
+                          className="btn btn-primary"
+                          onClick={() => applyVariant(v)}
+                        >
+                          Use this
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    textAlign: "center",
+                    color: "#666",
+                    fontSize: 13,
+                    padding: "20px 0",
+                  }}
+                >
+                  Select text and press <kbd className="kbd">⌘G</kbd> to
+                  rephrase
+                </div>
+              )}
+            </div>
+          )}
           <div className="footer">
             <div className="shortcut-hint">
               <span>Theme:</span>
               <button onClick={toggleTheme} className="btn btn-secondary">
                 {theme === "light" ? "Dark" : "Light"}
               </button>
+              {hasApiKey && (
+                <button
+                  onClick={() => setShowApiKeyInput(true)}
+                  className="btn btn-secondary"
+                  style={{ marginLeft: "8px" }}
+                >
+                  Change API Key
+                </button>
+              )}
             </div>
           </div>
         </div>
+
+        {/* API Key Change Modal */}
+        {showApiKeyInput && (
+          <div
+            className="modal-overlay"
+            onClick={() => setShowApiKeyInput(false)}
+          >
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3>Change API Key</h3>
+                <button
+                  className="control-btn close"
+                  onClick={() => setShowApiKeyInput(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="modal-body">
+                <p>Enter your new Gemini API key:</p>
+                <input
+                  type="password"
+                  placeholder="Enter new Gemini API key"
+                  value={apiKey}
+                  onChange={handleApiKeyChange}
+                  className="api-key-field"
+                />
+                <div className="modal-actions">
+                  <button
+                    onClick={() => setShowApiKeyInput(false)}
+                    className="btn btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleApiKeySubmit}
+                    className="btn btn-primary"
+                  >
+                    Update Key
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -428,13 +593,53 @@ function App() {
               <strong>Monitoring:</strong>{" "}
               {textMonitorStatus?.isActive ? "✅ Active" : "❌ Inactive"}
               <br />
-              <strong>Global Hotkey:</strong>{" "}
-              {process.platform === "darwin" ? "Cmd+G" : "Ctrl+G"}
+              <strong>Global Hotkey:</strong> Cmd+G
               <br />
-              <strong>Copy Detection:</strong>{" "}
-              {process.platform === "darwin" ? "Cmd+C" : "Ctrl+C"}
+              <strong>Copy Detection:</strong> Cmd+C
+              <br />
+              <strong>API Key:</strong> {hasApiKey ? "✅ Set" : "❌ Not Set"}
             </p>
           </div>
+
+          {!hasApiKey && (
+            <div className="api-key-warning">
+              <h3>⚠️ Setup Required</h3>
+              <p>
+                You need to set your Gemini API key to use the rephrasing
+                feature.
+              </p>
+              <div className="api-key-input">
+                <input
+                  type="password"
+                  placeholder="Enter Gemini API key"
+                  value={apiKey}
+                  onChange={handleApiKeyChange}
+                  className="api-key-field"
+                />
+                <button
+                  onClick={handleApiKeySubmit}
+                  className="btn btn-primary"
+                >
+                  Save API Key
+                </button>
+              </div>
+              {rephraseError && (
+                <div className="error-text">{rephraseError}</div>
+              )}
+              <div className="api-key-help">
+                <p>
+                  Get your API key from{" "}
+                  <a
+                    href="https://makersuite.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Google AI Studio
+                  </a>
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="button-group">
             <button

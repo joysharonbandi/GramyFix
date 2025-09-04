@@ -12,6 +12,7 @@ interface StoreSchema {
     autoUpdate: boolean
     notifications: boolean
   }
+  gemini_api_key?: string
 }
 
 export const store = new Store<StoreSchema>({
@@ -24,6 +25,7 @@ export const store = new Store<StoreSchema>({
     settings: {
       autoUpdate: true,
       notifications: true
-    }
+    },
+    gemini_api_key: undefined
   }
 }) 

@@ -38,7 +38,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getClipboardHistory: () => ipcRenderer.invoke('get-clipboard-history'),
 
   // AI operations
-  aiRephrase: (text: string, variants: number = 3) => ipcRenderer.invoke('ai-rephrase', { text, variants }),
+  aiRephrase: (text: string, variants?: number) => ipcRenderer.invoke('ai-rephrase', { text, variants }),
   simulatePaste: () => ipcRenderer.invoke('simulate-paste'),
   
   // Update operations
@@ -64,7 +64,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   onRephraseInput: (callback: (data: { content: string }) => void) => {
     ipcRenderer.on('rephrase-input', (_, data) => callback(data))
-  }
+  },
+  // API key management
+  getApiKey: () => ipcRenderer.invoke('get-api-key'),
+  setApiKey: (apiKey: string) => ipcRenderer.invoke('set-api-key', apiKey),
+  hasApiKey: () => ipcRenderer.invoke('has-api-key'),
 })
 
 // --------- Preload scripts loading ---------

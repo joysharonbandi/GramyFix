@@ -230,3 +230,163 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--menu-text-secondary);
 } 
+
+/* API Key Setup */
+.api-key-setup {
+  padding: 20px;
+  text-align: center;
+}
+
+.api-key-setup h3 {
+  margin: 0 0 16px 0;
+  color: var(--menu-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.api-key-setup p {
+  margin: 0 0 20px 0;
+  color: var(--menu-text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.api-key-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.api-key-field {
+  padding: 12px;
+  border: 1px solid var(--menu-border);
+  border-radius: 6px;
+  background: var(--menu-bg);
+  color: var(--menu-text);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s ease;
+}
+
+.api-key-field:focus {
+  outline: none;
+  border-color: #007AFF;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.1);
+}
+
+.api-key-help {
+  margin-top: 16px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 6px;
+  border: 1px solid var(--menu-border);
+}
+
+.api-key-help p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--menu-text-secondary);
+}
+
+.api-key-help a {
+  color: #007AFF;
+  text-decoration: none;
+}
+
+.api-key-help a:hover {
+  text-decoration: underline;
+}
+
+.dark .api-key-help {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: var(--menu-bg);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  max-width: 400px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--menu-border);
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: var(--menu-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.modal-body p {
+  margin: 0 0 16px 0;
+  color: var(--menu-text-secondary);
+  font-size: 14px;
+}
+
+/* .modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 20px;
+} */
+
+/* API Key Warning in Main Window */
+.api-key-warning {
+  margin: 20px 0;
+  padding: 16px;
+  background: rgba(255, 193, 7, 0.1);
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  border-radius: 8px;
+}
+
+.api-key-warning h3 {
+  margin: 0 0 12px 0;
+  color: #856404;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.api-key-warning p {
+  margin: 0 0 16px 0;
+  color: #856404;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.dark .api-key-warning {
+  background: rgba(255, 193, 7, 0.05);
+  border-color: rgba(255, 193, 7, 0.2);
+}
+
+.dark .api-key-warning h3,
+.dark .api-key-warning p {
+  color: #ffd54f;
+} 
